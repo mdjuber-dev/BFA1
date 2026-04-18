@@ -83,12 +83,6 @@ async function createTables() {
       is_read BOOLEAN NOT NULL DEFAULT false,
       created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
     );
-
-    CREATE TABLE IF NOT EXISTS newsletter_subscribers (
-      id SERIAL PRIMARY KEY,
-      email TEXT UNIQUE NOT NULL,
-      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-    );
   `);
 
   await pool.query(`
@@ -140,37 +134,6 @@ initializeDatabase();
 
 app.get("/api/health", (_req, res) => {
   res.json({ success: true, message: "Server is running" });
-});
-
-app.post("/api/newsletter", async (req, res) => {
-  try {
-    const { email } = req.body;
-
-    if (!email) {
-      return sendError(res, 400, "Email is required");
-    }
-
-    const normalizedEmail = String(email).trim().toLowerCase();
-    const result = await pool.query(
-      `
-      INSERT INTO newsletter_subscribers (email)
-      VALUES ($1)
-      ON CONFLICT (email)
-      DO UPDATE SET email = EXCLUDED.email
-      RETURNING id, email, created_at
-      `,
-      [normalizedEmail]
-    );
-
-    res.status(201).json({
-      success: true,
-      message: "Subscribed successfully",
-      data: result.rows[0],
-    });
-  } catch (error) {
-    console.error("Newsletter error:", error.message);
-    sendError(res, 500, "Failed to subscribe");
-  }
 });
 
 app.post("/api/signup", async (req, res) => {
