@@ -49,6 +49,8 @@ const pool = new Pool(
       }
 );
 
+console.log("Connected DB: bfa_db");
+
 const sendError = (res, status, error) => {
   res.status(status).json({ success: false, error });
 };
@@ -99,6 +101,8 @@ async function createTables() {
   await pool.query("UPDATE users SET role = 'user' WHERE role IS NULL");
   await pool.query("UPDATE applications SET status = 'pending' WHERE status IS NULL");
   await pool.query("UPDATE notifications SET is_read = false WHERE is_read IS NULL");
+
+  console.log("✅ Database tables are ready");
 }
 
 async function seedAdminUser() {
@@ -227,6 +231,17 @@ app.get("/api/user/:id", async (req, res) => {
     sendError(res, 500, "Failed to fetch user");
   }
 });
+
+
+
+
+
+
+app.get("/", (req, res) => {
+  res.send("Backend is running 🚀");
+});
+
+
 
 app.post("/api/update-user", async (req, res) => {
   try {

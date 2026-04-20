@@ -1,22 +1,18 @@
 import React, { useState } from 'react';
-import { useParams, useNavigate, Link } from 'react-router-dom';
+import { useParams, useNavigate, Link, Navigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   ArrowLeft, 
   CheckCircle2, 
-  Send, 
-  ShieldCheck, 
   Loader2, 
   ArrowRight,
   MapPin,
   DollarSign,
-  Briefcase,
-  Users
+  ShieldCheck,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 
 import { ALL_FRANCHISES } from '../data/franchises';
-import { createApplication, getStoredUserId } from '../lib/api';
 
 export default function Apply() {
   const { id } = useParams();
@@ -45,7 +41,7 @@ export default function Apply() {
       return;
     }
 
-    const userId = getStoredUserId();
+    const userId = localStorage.getItem("userId");
 
     if (!userId) {
       toast.error("Please login to submit an application");
@@ -56,22 +52,32 @@ export default function Apply() {
     setLoading(true);
 
     try {
-      await createApplication({
-        userId,
-        category: franchise?.category || "General",
-        franchise_name: franchise?.title || "Selected Franchise",
-        message: `
-          Applicant: ${formData.name}
-          Email: ${formData.email}
-          Phone: ${formData.phone}
-          Budget: ${formData.budget}
-          Location: ${formData.location}
-          Experience: ${formData.experience}
-        `.trim(),
+      const res = await fetch("http://localhost:5000/api/apply", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          userId,
+          category: franchise?.category || "General",
+          franchise_name: franchise?.title || "Selected Franchise",
+          message: `
+            Applicant: ${formData.name}
+            Email: ${formData.email}
+            Phone: ${formData.phone}
+            Budget: ${formData.budget}
+            Location: ${formData.location}
+            Experience: ${formData.experience}
+          `.trim(),
+        }),
       });
 
-      setIsSubmitted(true);
-      toast.success("Application submitted successfully!");
+      const data = await res.json();
+
+      if (data.success) {
+        setIsSubmitted(true);
+        toast.success("Application submitted successfully! Our team will contact you soon.");
+      } else {
+        toast.error(data.error || "Failed to submit application");
+      }
 
     } catch (error: any) {
       toast.error(error.message || "Failed to submit application. Please try again.");
@@ -146,7 +152,7 @@ export default function Apply() {
                     <FormInput 
                       label="Phone Number" 
                       type="tel" 
-                      placeholder="+44 7911 123456" 
+                      placeholder="+91 98765 43210" 
                       required 
                       value={formData.phone}
                       onChange={(e) => setFormData({...formData, phone: e.target.value})}
@@ -284,12 +290,4 @@ function FormInput({ label, ...props }: { label: string } & React.InputHTMLAttri
       />
     </div>
   );
-}
-
-function Navigate({ to, replace }: { to: string; replace?: boolean }) {
-  const navigate = useNavigate();
-  React.useEffect(() => {
-    navigate(to, { replace: replace ?? true });
-  }, [navigate, to, replace]);
-  return null;
 }

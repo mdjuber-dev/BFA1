@@ -4,7 +4,6 @@ import { motion } from 'framer-motion';
 import { Mail, Lock, ArrowRight, ArrowLeft, Loader2, ShieldCheck } from 'lucide-react';
 import toast from 'react-hot-toast';
 import AnimatedBackground from '../components/AnimatedBackground';
-import { useAuth } from '../contexts/AuthContext';
 
 export default function Login() {
   const [email, setEmail] = useState('');
@@ -13,7 +12,6 @@ export default function Login() {
 
   const navigate = useNavigate();
   const location = useLocation();
-  const { login } = useAuth();
 
   const from = location.state?.from?.pathname || '/dashboard';
 
@@ -28,10 +26,32 @@ export default function Login() {
     setLoading(true);
 
     try {
-      const user = await login(email, password);
-      toast.success(`Welcome back, ${user.name.split(' ')[0]}!`);
-      navigate(user.role === 'admin' ? '/admin' : from, { replace: true });
+      const res = await fetch("http://localhost:5000/api/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password }),
+      });
+
+      const data = await res.json();
+
+      if (!res.ok || !data.success) {
+        throw new Error(data.error || "Invalid email or password");
+      }
+
+      // Store user data
+      const user = data.data;
+      
+      localStorage.setItem("userId", user.id.toString());
+      localStorage.setItem("userName", user.name);
+      localStorage.setItem("userEmail", user.email);
+
+      toast.success(`Welcome back, ${user.name.split(' ')[0]}! 🎉`);
+
+      // Redirect to dashboard
+      navigate('/dashboard', { replace: true });
+
     } catch (error: any) {
+      console.error("Login error:", error);
       toast.error(error.message || "Login failed. Please try again.");
     } finally {
       setLoading(false);
